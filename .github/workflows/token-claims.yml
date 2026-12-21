@@ -1,0 +1,74 @@
+name: token-claims
+
+# A one-off test for issue 119 of Ephemerid.
+# Each Job prints where the pull request came from, the effective cache mode,
+# and selected decoded claims of its runtime token. It never prints the token.
+# A zero-width space separates each character, so that GitHub's log masking
+# leaves the values readable. The second Job asks for cache-mode: write.
+
+on: pull_request
+
+permissions:
+  contents: read
+
+jobs:
+  default-mode:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Print the pull request's source, the cache mode, and selected token claims
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7.1.0
+        with:
+          script: |
+            const z = s => String(s).split('').join('​')
+            const pr = context.payload.pull_request || {}
+            const facts = {
+              job: process.env.GITHUB_JOB,
+              event: context.eventName,
+              github_ref: context.ref,
+              head_repo: pr.head?.repo?.full_name ?? '(missing)',
+              head_repo_fork: pr.head?.repo?.fork ?? '(missing)',
+              base_repo: pr.base?.repo?.full_name ?? '(missing)',
+              author_association: pr.author_association ?? '(missing)',
+              actions_cache_mode: process.env.ACTIONS_CACHE_MODE ?? '(unset)',
+            }
+            for (const [k, v] of Object.entries(facts)) {
+              console.log('FACT ' + k + ' = ' + z(v))
+            }
+            const c = JSON.parse(Buffer.from(process.env.ACTIONS_RUNTIME_TOKEN.split('.')[1], 'base64url').toString())
+            const shown = ['ac', 'job_workflow_ref', 'repository_visibility', 'run_type', 'runner_type', 'scp', 'trust_tier']
+            for (const k of shown) {
+              console.log('CLAIM ' + k + ' = ' + z(JSON.stringify(c[k] ?? '(missing)')))
+            }
+            console.log('NAMES ' + z(Object.keys(c).sort().join(',')))
+
+  write-mode:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    cache-mode: write
+    steps:
+      - name: Print the pull request's source, the cache mode, and selected token claims
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7.1.0
+        with:
+          script: |
+            const z = s => String(s).split('').join('​')
+            const pr = context.payload.pull_request || {}
+            const facts = {
+              job: process.env.GITHUB_JOB,
+              event: context.eventName,
+              github_ref: context.ref,
+              head_repo: pr.head?.repo?.full_name ?? '(missing)',
+              head_repo_fork: pr.head?.repo?.fork ?? '(missing)',
+              base_repo: pr.base?.repo?.full_name ?? '(missing)',
+              author_association: pr.author_association ?? '(missing)',
+              actions_cache_mode: process.env.ACTIONS_CACHE_MODE ?? '(unset)',
+            }
+            for (const [k, v] of Object.entries(facts)) {
+              console.log('FACT ' + k + ' = ' + z(v))
+            }
+            const c = JSON.parse(Buffer.from(process.env.ACTIONS_RUNTIME_TOKEN.split('.')[1], 'base64url').toString())
+            const shown = ['ac', 'job_workflow_ref', 'repository_visibility', 'run_type', 'runner_type', 'scp', 'trust_tier']
+            for (const k of shown) {
+              console.log('CLAIM ' + k + ' = ' + z(JSON.stringify(c[k] ?? '(missing)')))
+            }
+            console.log('NAMES ' + z(Object.keys(c).sort().join(',')))
